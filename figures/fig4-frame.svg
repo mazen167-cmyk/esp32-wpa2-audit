@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 300" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="860" height="300" fill="#ffffff"/>
+  <rect x="0.5" y="0.5" width="859" height="299" fill="none" stroke="#e2e8f0"/>
+  <text x="430" y="32" text-anchor="middle" font-size="19" font-weight="700" fill="#0f172a">Finding EAPOL inside an 802.11 data frame</text>
+
+  <!-- 802.11 frame outer -->
+  <rect x="30" y="70" width="800" height="70" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+  <text x="46" y="60" font-size="12.5" font-weight="700" fill="#1e40af">802.11 data frame (type 2)</text>
+
+  <!-- segments of 802.11 header -->
+  <g font-size="11.5" fill="#0f172a">
+    <rect x="42" y="84" width="92" height="42" rx="4" fill="#ffffff" stroke="#93c5fd"/>
+    <text x="88" y="101" text-anchor="middle" font-weight="600">Frame Ctrl</text>
+    <text x="88" y="117" text-anchor="middle" fill="#64748b">type/subtype</text>
+
+    <rect x="138" y="84" width="60" height="42" rx="4" fill="#ffffff" stroke="#93c5fd"/>
+    <text x="168" y="101" text-anchor="middle" font-weight="600">Dur</text>
+
+    <rect x="202" y="84" width="150" height="42" rx="4" fill="#ffffff" stroke="#93c5fd"/>
+    <text x="277" y="101" text-anchor="middle" font-weight="600">Addr 1 / 2 / 3</text>
+    <text x="277" y="117" text-anchor="middle" fill="#64748b">incl. BSSID</text>
+
+    <rect x="356" y="84" width="54" height="42" rx="4" fill="#ffffff" stroke="#93c5fd"/>
+    <text x="383" y="101" text-anchor="middle" font-weight="600">Seq</text>
+
+    <rect x="414" y="84" width="60" height="42" rx="4" fill="#ffffff" stroke="#93c5fd"/>
+    <text x="444" y="101" text-anchor="middle" font-weight="600">QoS</text>
+    <text x="444" y="117" text-anchor="middle" fill="#64748b">opt.</text>
+
+    <rect x="478" y="84" width="340" height="42" rx="4" fill="#ecfdf5" stroke="#10b981"/>
+    <text x="648" y="109" text-anchor="middle" font-weight="700" fill="#047857">Payload &#8594;</text>
+  </g>
+
+  <!-- zoom lines -->
+  <line x1="478" y1="126" x2="150" y2="170" stroke="#10b981" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <line x1="818" y1="126" x2="830" y2="170" stroke="#10b981" stroke-width="1.3" stroke-dasharray="4 3"/>
+
+  <!-- payload expansion -->
+  <rect x="150" y="170" width="680" height="62" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+  <g font-size="11.5" fill="#0f172a">
+    <rect x="162" y="182" width="190" height="38" rx="4" fill="#ffffff" stroke="#6ee7b7"/>
+    <text x="257" y="200" text-anchor="middle" font-weight="600">LLC/SNAP</text>
+    <text x="257" y="214" text-anchor="middle" font-family="monospace" fill="#64748b">AA AA 03 00 00 00</text>
+
+    <rect x="356" y="182" width="150" height="38" rx="4" fill="#ffffff" stroke="#6ee7b7"/>
+    <text x="431" y="200" text-anchor="middle" font-weight="600">EtherType</text>
+    <text x="431" y="214" text-anchor="middle" font-family="monospace" fill="#b91c1c">0x888E</text>
+
+    <rect x="510" y="182" width="308" height="38" rx="4" fill="#fef2f2" stroke="#fca5a5"/>
+    <text x="664" y="205" text-anchor="middle" font-weight="700" fill="#b91c1c">EAPOL-Key (handshake message)</text>
+  </g>
+
+  <text x="430" y="268" text-anchor="middle" font-size="12.5" fill="#334155">EtherType <tspan font-family="monospace" fill="#b91c1c">0x888E</tspan> marks the payload as EAPOL &#8212; the four-way-handshake frames we capture.</text>
+  <text x="430" y="288" text-anchor="middle" font-size="12" fill="#64748b">Promiscuous mode is what lets the ESP32 see these frames between two other devices.</text>
+</svg>

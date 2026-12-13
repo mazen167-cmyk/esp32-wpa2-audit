@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 580" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="720" height="580" fill="#ffffff"/>
+  <rect x="0.5" y="0.5" width="719" height="579" fill="none" stroke="#e2e8f0"/>
+  <text x="360" y="32" text-anchor="middle" font-size="19" font-weight="700" fill="#0f172a">EAPOL-Key frame layout</text>
+  <text x="360" y="52" text-anchor="middle" font-size="12" fill="#64748b">offsets in bytes, after the LLC/SNAP header and EtherType 0x888E</text>
+
+  <!-- header row -->
+  <g font-size="12.5" font-weight="700" fill="#334155">
+    <rect x="60" y="66" width="120" height="30" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="120" y="86" text-anchor="middle">Offset</text>
+    <rect x="180" y="66" width="360" height="30" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="360" y="86" text-anchor="middle">Field</text>
+    <rect x="540" y="66" width="120" height="30" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="600" y="86" text-anchor="middle">Size</text>
+  </g>
+
+  <!-- rows -->
+  <g font-size="12.5" fill="#0f172a">
+    <!-- row template: y start 96, height 32 -->
+    <!-- 0 -->
+    <rect x="60" y="96" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="120" y="117" text-anchor="middle" font-family="monospace">0</text>
+    <rect x="180" y="96" width="360" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="194" y="117">EAPOL version</text>
+    <rect x="540" y="96" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="600" y="117" text-anchor="middle">1</text>
+    <!-- 1 -->
+    <rect x="60" y="128" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="120" y="149" text-anchor="middle" font-family="monospace">1</text>
+    <rect x="180" y="128" width="360" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="194" y="149">EAPOL type (3 = Key)</text>
+    <rect x="540" y="128" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="600" y="149" text-anchor="middle">1</text>
+    <!-- 2-3 -->
+    <rect x="60" y="160" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="120" y="181" text-anchor="middle" font-family="monospace">2&#8211;3</text>
+    <rect x="180" y="160" width="360" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="194" y="181">Body length</text>
+    <rect x="540" y="160" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="600" y="181" text-anchor="middle">2</text>
+    <!-- 4 -->
+    <rect x="60" y="192" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="120" y="213" text-anchor="middle" font-family="monospace">4</text>
+    <rect x="180" y="192" width="360" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="194" y="213">Descriptor type</text>
+    <rect x="540" y="192" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="600" y="213" text-anchor="middle">1</text>
+    <!-- 5-6 KEY INFO highlight -->
+    <rect x="60" y="224" width="120" height="32" fill="#fef9c3" stroke="#eab308"/><text x="120" y="245" text-anchor="middle" font-family="monospace">5&#8211;6</text>
+    <rect x="180" y="224" width="360" height="32" fill="#fef9c3" stroke="#eab308"/><text x="194" y="245" font-weight="700" fill="#854d0e">Key Information (MIC/Ack flags &#8594; M1 vs M2)</text>
+    <rect x="540" y="224" width="120" height="32" fill="#fef9c3" stroke="#eab308"/><text x="600" y="245" text-anchor="middle" font-weight="700" fill="#854d0e">2</text>
+    <!-- 7-8 -->
+    <rect x="60" y="256" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="120" y="277" text-anchor="middle" font-family="monospace">7&#8211;8</text>
+    <rect x="180" y="256" width="360" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="194" y="277">Key length</text>
+    <rect x="540" y="256" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="600" y="277" text-anchor="middle">2</text>
+    <!-- 9-16 -->
+    <rect x="60" y="288" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="120" y="309" text-anchor="middle" font-family="monospace">9&#8211;16</text>
+    <rect x="180" y="288" width="360" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="194" y="309">Replay counter</text>
+    <rect x="540" y="288" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="600" y="309" text-anchor="middle">8</text>
+    <!-- 17-48 NONCE highlight -->
+    <rect x="60" y="320" width="120" height="32" fill="#dbeafe" stroke="#3b82f6"/><text x="120" y="341" text-anchor="middle" font-family="monospace">17&#8211;48</text>
+    <rect x="180" y="320" width="360" height="32" fill="#dbeafe" stroke="#3b82f6"/><text x="194" y="341" font-weight="700" fill="#1e40af">Key Nonce (ANonce or SNonce)</text>
+    <rect x="540" y="320" width="120" height="32" fill="#dbeafe" stroke="#3b82f6"/><text x="600" y="341" text-anchor="middle" font-weight="700" fill="#1e40af">32</text>
+    <!-- 49-64 -->
+    <rect x="60" y="352" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="120" y="373" text-anchor="middle" font-family="monospace">49&#8211;64</text>
+    <rect x="180" y="352" width="360" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="194" y="373">Key IV</text>
+    <rect x="540" y="352" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="600" y="373" text-anchor="middle">16</text>
+    <!-- 65-72 -->
+    <rect x="60" y="384" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="120" y="405" text-anchor="middle" font-family="monospace">65&#8211;72</text>
+    <rect x="180" y="384" width="360" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="194" y="405">Key RSC</text>
+    <rect x="540" y="384" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="600" y="405" text-anchor="middle">8</text>
+    <!-- 73-80 -->
+    <rect x="60" y="416" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="120" y="437" text-anchor="middle" font-family="monospace">73&#8211;80</text>
+    <rect x="180" y="416" width="360" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="194" y="437">Key ID</text>
+    <rect x="540" y="416" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="600" y="437" text-anchor="middle">8</text>
+    <!-- 81-96 MIC highlight -->
+    <rect x="60" y="448" width="120" height="32" fill="#fee2e2" stroke="#dc2626"/><text x="120" y="469" text-anchor="middle" font-family="monospace">81&#8211;96</text>
+    <rect x="180" y="448" width="360" height="32" fill="#fee2e2" stroke="#dc2626"/><text x="194" y="469" font-weight="700" fill="#b91c1c">Key MIC (zeroed before hashcat)</text>
+    <rect x="540" y="448" width="120" height="32" fill="#fee2e2" stroke="#dc2626"/><text x="600" y="469" text-anchor="middle" font-weight="700" fill="#b91c1c">16</text>
+    <!-- 97-98 -->
+    <rect x="60" y="480" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="120" y="501" text-anchor="middle" font-family="monospace">97&#8211;98</text>
+    <rect x="180" y="480" width="360" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="194" y="501">Key Data length</text>
+    <rect x="540" y="480" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="600" y="501" text-anchor="middle">2</text>
+    <!-- 99 -->
+    <rect x="60" y="512" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="120" y="533" text-anchor="middle" font-family="monospace">99&#8230;</text>
+    <rect x="180" y="512" width="360" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="194" y="533">Key Data</text>
+    <rect x="540" y="512" width="120" height="32" fill="#ffffff" stroke="#e2e8f0"/><text x="600" y="533" text-anchor="middle">variable</text>
+  </g>
+
+  <text x="360" y="566" text-anchor="middle" font-size="12" fill="#334155">The converter reads <tspan fill="#854d0e" font-weight="600">Key Information</tspan>, extracts the <tspan fill="#1e40af" font-weight="600">Nonce</tspan> and <tspan fill="#b91c1c" font-weight="600">MIC</tspan>, and zeroes bytes 81&#8211;96.</text>
+</svg>

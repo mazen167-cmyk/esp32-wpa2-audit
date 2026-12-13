@@ -1,7 +1,7 @@
 # Technical Report — WPA2 Password Security: Capture and Offline Recovery with an ESP32 and a GPU
 
 **Course project — Wi-Fi / WPA2-PSK security feasibility study**
-**Author:** \<Your Name>
+**Author:** Mazen Ibrahim
 **Date:** December 2026
 
 ---

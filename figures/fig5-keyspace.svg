@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 340" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="860" height="340" fill="#ffffff"/>
+  <rect x="0.5" y="0.5" width="859" height="339" fill="none" stroke="#e2e8f0"/>
+  <text x="430" y="30" text-anchor="middle" font-size="19" font-weight="700" fill="#0f172a">Time to brute-force a password on the ESP32 (~30 guesses/s)</text>
+  <text x="430" y="50" text-anchor="middle" font-size="12" fill="#64748b">horizontal axis is logarithmic &#8212; each gridline is 100&#215; longer</text>
+
+  <!-- gridlines: log10 0..11 over x 230..800 -->
+  <g font-size="10" fill="#94a3b8">
+    <line x1="230" y1="70" x2="230" y2="282" stroke="#e2e8f0"/>
+    <line x1="334" y1="70" x2="334" y2="282" stroke="#f1f5f9"/>
+    <line x1="437" y1="70" x2="437" y2="282" stroke="#f1f5f9"/>
+    <line x1="541" y1="70" x2="541" y2="282" stroke="#f1f5f9"/>
+    <line x1="645" y1="70" x2="645" y2="282" stroke="#f1f5f9"/>
+    <line x1="748" y1="70" x2="748" y2="282" stroke="#f1f5f9"/>
+    <text x="230" y="298" text-anchor="middle">1 yr</text>
+    <text x="437" y="298" text-anchor="middle">10&#8308; yr</text>
+    <text x="645" y="298" text-anchor="middle">10&#8312; yr</text>
+    <text x="800" y="298" text-anchor="middle">10&#185;&#185; yr</text>
+  </g>
+
+  <!-- bars (len = log10(years) * 51.8) -->
+  <g font-size="12.5">
+    <!-- 8 lowercase: 220 yr -->
+    <text x="222" y="95" text-anchor="end" fill="#0f172a">8 chars, lowercase (26)</text>
+    <rect x="230" y="82" width="121" height="24" rx="3" fill="#60a5fa"/>
+    <text x="360" y="99" fill="#1e3a8a" font-weight="600">~220 years</text>
+
+    <!-- 8 alnum: 23,000 yr -->
+    <text x="222" y="145" text-anchor="end" fill="#0f172a">8 chars, alphanumeric (62)</text>
+    <rect x="230" y="132" width="226" height="24" rx="3" fill="#3b82f6"/>
+    <text x="465" y="149" fill="#1e3a8a" font-weight="600">~23,000 years</text>
+
+    <!-- 8 printable: 7M yr -->
+    <text x="222" y="195" text-anchor="end" fill="#0f172a">8 chars, full printable (95)</text>
+    <rect x="230" y="182" width="354" height="24" rx="3" fill="#d97706"/>
+    <text x="593" y="199" fill="#92400e" font-weight="600">~7 million years</text>
+
+    <!-- 10 printable: 60B yr -->
+    <text x="222" y="245" text-anchor="end" fill="#0f172a">10 chars, full printable (95)</text>
+    <rect x="230" y="232" width="558" height="24" rx="3" fill="#dc2626"/>
+    <text x="784" y="245" text-anchor="end" fill="#ffffff" font-weight="700">~60 billion years</text>
+  </g>
+
+  <text x="430" y="326" text-anchor="middle" font-size="12.5" fill="#334155">Even a high-end GPU (~10&#8310; guesses/s) only cuts the 8-char printable case to roughly 200 years.</text>
+</svg>
