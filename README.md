@@ -1,0 +1,82 @@
+# ESP32 WPA2 Security Audit — Capture & Offline Crack
+
+An educational project that demonstrates, end to end, **why brute-forcing a WPA2
+password is infeasible but a weak password still falls instantly** — using a
+cheap ESP32 as a Wi-Fi handshake sniffer and a laptop GPU as the cracking engine.
+
+It was built as a university assignment to answer the question: *"Can you
+brute-force a WPA2 Wi-Fi password with an ESP32?"* The short answer is **no** — and
+the full answer, with measurements and working code, is in
+**[REPORT.md](REPORT.md)**.
+
+> ⚠️ **Legal & ethical use.** These tools are for testing **networks you own or
+> are explicitly authorized to audit**, for learning and research only.
+> Capturing handshakes from, or attempting to access, networks you do not own is
+> illegal in most jurisdictions. The authors accept no liability for misuse. See
+> the Ethics section of the report.
+
+## What's inside
+
+| Path | What it is |
+|---|---|
+| [`firmware/WPA2_Benchmark/`](firmware/WPA2_Benchmark) | ESP32 sketch that measures the chip's real WPA2 key-derivation speed and prints how long a brute force would take. Proves infeasibility with on-device numbers. |
+| [`firmware/WPA2_Capture/`](firmware/WPA2_Capture) | ESP32 sketch that sniffs 802.11 in promiscuous mode, locks to a target network, and captures its beacon + 4-way EAPOL handshake over serial. Capture is scoped to one BSSID; it never transmits or deauthenticates. |
+| [`tools/wpa_to_hc22000.py`](tools/wpa_to_hc22000.py) | Pure-Python converter: raw captured 802.11 frames → a hashcat `-m 22000` hash line. No external tools needed. |
+| [`REPORT.md`](REPORT.md) | The full technical report — theory, method, code walkthrough, results, and mitigations, explained from first principles. |
+
+## The pipeline
+
+```
+Stage 0  Feasibility   ESP32 benchmark  -> brute force = geological timescales
+Stage 1  Capture       ESP32 sniffer    -> grab the 4-way handshake (2.4 GHz)
+Stage 2  Convert       Python script    -> build a .hc22000 hash file
+Stage 3  Crack         hashcat + GPU    -> test a wordlist against the hash
+```
+
+The ESP32 does what it's good at (listening on the radio); the GPU does what
+*it's* good at (billions of hash operations). Neither could do the other's job.
+
+## Quick start
+
+### Requirements
+- An **ESP32** dev board (tested on ESP32-D0WD-V3).
+- **Arduino IDE** with the **esp32** board package (tested with core 3.3.12), or `arduino-cli`.
+- **Python 3.9+** (tested on 3.13) — standard library only.
+- **[hashcat](https://hashcat.net/hashcat/)** 6.x and a GPU (tested on an NVIDIA RTX A1000, OpenCL backend).
+- A wordlist such as `rockyou.txt` (not included — download separately).
+
+### 1. (Optional) Benchmark the chip
+Flash `firmware/WPA2_Benchmark`, open the Serial Monitor at 115200 baud, and read
+the measured guesses/second and the time-to-exhaust table.
+
+### 2. Capture a handshake (your own network)
+1. Flash `firmware/WPA2_Capture` with `TARGET_SSID` left empty — it scans and lists
+   networks with their channels.
+2. Set `TARGET_SSID` to your network, reflash. The board locks to its channel and
+   listens.
+3. Have an **authorized** client connect to the network; the 4-way handshake is
+   captured and printed as `FRAME:<hex>` lines. Save those lines to
+   `captures/handshake.hex` (one frame per line).
+
+### 3. Convert to a hashcat hash
+```bash
+python tools/wpa_to_hc22000.py captures/handshake.hex "YourSSID" captures/out.hc22000
+```
+
+### 4. Crack
+```bash
+hashcat -m 22000 captures/out.hc22000 rockyou.txt
+```
+If the password is in the list, hashcat prints it. If not, it exhausts the list
+and finds nothing — which demonstrates a strong password.
+
+## Results (summary)
+Against a test network with a **9-digit all-numeric** password, the full chain
+recovered the key in **about one minute** on an entry-level laptop GPU
+(~140 kH/s). Against a long random passphrase, the same pipeline finds nothing —
+the brute-force math in the report then takes over (effectively uncrackable).
+**The weakness is the password, not the protocol.** Full numbers and analysis in
+[REPORT.md](REPORT.md).
+
+## License
+MIT — see [LICENSE](LICENSE).

@@ -1,0 +1,29 @@
+# ----- SECRETS / SENSITIVE CAPTURE DATA - never commit -----
+# Real handshakes, hashes, and recovered passwords stay on the local machine.
+captures/
+*.hc22000
+*.pcap
+*.cap
+*.hccapx
+*_handshake.hex
+cracked.txt
+hashcat.potfile
+*.potfile
+
+# ----- Large third-party downloads (fetch these yourself) -----
+wordlists/
+downloads/
+tools/hashcat*/        # the hashcat binary distribution
+*.7z
+*.zip
+
+# ----- Build / editor artifacts -----
+build/
+*.bin
+*.elf
+*.o
+.vscode/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
