@@ -6,8 +6,9 @@ cheap ESP32 as a Wi-Fi handshake sniffer and a laptop GPU as the cracking engine
 
 It was built as a university assignment to answer the question: *"Can you
 brute-force a WPA2 Wi-Fi password with an ESP32?"* The short answer is **no** — and
-the full answer, with measurements and working code, is in
-**[REPORT.md](REPORT.md)**.
+the full answer, with measurements, diagrams, and working code, is in the
+**[technical report (PDF)](REPORT.pdf)** — a 23-page illustrated write-up with a
+table of contents and six diagrams.
 
 > ⚠️ **Legal & ethical use.** These tools are for testing **networks you own or
 > are explicitly authorized to audit**, for learning and research only.
@@ -22,7 +23,8 @@ the full answer, with measurements and working code, is in
 | [`firmware/WPA2_Benchmark/`](firmware/WPA2_Benchmark) | ESP32 sketch that measures the chip's real WPA2 key-derivation speed and prints how long a brute force would take. Proves infeasibility with on-device numbers. |
 | [`firmware/WPA2_Capture/`](firmware/WPA2_Capture) | ESP32 sketch that sniffs 802.11 in promiscuous mode, locks to a target network, and captures its beacon + 4-way EAPOL handshake over serial. Capture is scoped to one BSSID; it never transmits or deauthenticates. |
 | [`tools/wpa_to_hc22000.py`](tools/wpa_to_hc22000.py) | Pure-Python converter: raw captured 802.11 frames → a hashcat `-m 22000` hash line. No external tools needed. |
-| [`REPORT.md`](REPORT.md) | The full technical report — theory, method, code walkthrough, results, and mitigations, explained from first principles. |
+| [`REPORT.pdf`](REPORT.pdf) | The full technical report — theory, method, code walkthrough, results, and mitigations, explained from first principles, with a clickable table of contents and six diagrams. |
+| [`figures/`](figures) | The six report diagrams as standalone SVGs (frame format, key derivation, handshake, keyspace, architecture, EAPOL layout). |
 
 ## The pipeline
 
@@ -35,6 +37,8 @@ Stage 3  Crack         hashcat + GPU    -> test a wordlist against the hash
 
 The ESP32 does what it's good at (listening on the radio); the GPU does what
 *it's* good at (billions of hash operations). Neither could do the other's job.
+
+![System architecture: the ESP32 captures the handshake; the laptop converts it and cracks it on the GPU.](figures/fig1-architecture.svg)
 
 ## Quick start
 
@@ -76,7 +80,10 @@ recovered the key in **about one minute** on an entry-level laptop GPU
 (~140 kH/s). Against a long random passphrase, the same pipeline finds nothing —
 the brute-force math in the report then takes over (effectively uncrackable).
 **The weakness is the password, not the protocol.** Full numbers and analysis in
-[REPORT.md](REPORT.md).
+[REPORT.pdf](REPORT.pdf).
+
+## Author
+Mazen Ibrahim — built as a university course project on Wi-Fi / WPA2-PSK security.
 
 ## License
 MIT — see [LICENSE](LICENSE).
