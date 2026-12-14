@@ -60,14 +60,14 @@ print the verdict. Steps:
 3. **Run** (point `--port` at your board, `--hashcat` at your hashcat binary,
    `--wordlist` at your list):
 
-   ```bash
-   python tools/auto_audit.py --port COM3 \
-       --wordlist wordlists/rockyou.txt \
-       --hashcat tools/hashcat-6.2.6/hashcat.exe
+   ```powershell
+   python tools/auto_audit.py --port COM3 --wordlist wordlists/rockyou.txt --hashcat tools/hashcat-6.2.6/hashcat.exe
    ```
 
-   - The SSID is read automatically from the ESP32's scan — no `--ssid` needed.
-   - If `hashcat` is already on your PATH you can drop `--hashcat`.
+   Keep it on **one line** — the `\` line-continuation is Linux/bash only; on
+   Windows PowerShell it causes a parse error (use a backtick `` ` `` if you must
+   split lines). The SSID is read automatically from the ESP32's scan (no
+   `--ssid` needed), and if `hashcat` is on your PATH you can drop `--hashcat`.
 4. **Trigger the handshake:** when it prints `listening...`, do **one clean
    reconnect** — turn Wi-Fi off on a phone/laptop, wait ~5 s, turn it back on and
    let it fully connect. (Don't rapidly toggle; the tool waits for a *matched*
@@ -91,19 +91,17 @@ which, for a strong password, is the expected and correct result.)
 
 Already have frames saved? Skip the capture and just convert + crack:
 
-```bash
-python tools/auto_audit.py --frames captures/handshake.hex --ssid MyWifi \
-    --wordlist wordlists/rockyou.txt --hashcat tools/hashcat-6.2.6/hashcat.exe
+```powershell
+python tools/auto_audit.py --frames captures/handshake.hex --ssid MyWifi --wordlist wordlists/rockyou.txt --hashcat tools/hashcat-6.2.6/hashcat.exe
 ```
 
 #### Brute-force / mask attack
 If the dictionary comes up empty but you know the password's *shape* (say it's all
 digits), use a hashcat **mask** with `--mask` instead of a wordlist:
 
-```bash
+```powershell
 # 8 digits  (?d = a digit; ?l lower, ?u upper, ?s symbol, ?a all)
-python tools/auto_audit.py --frames captures/handshake.hex --ssid MyWifi \
-    --mask "?d?d?d?d?d?d?d?d" --hashcat tools/hashcat-6.2.6/hashcat.exe
+python tools/auto_audit.py --frames captures/handshake.hex --ssid MyWifi --mask "?d?d?d?d?d?d?d?d" --hashcat tools/hashcat-6.2.6/hashcat.exe
 ```
 
 Masks grow fast — every extra `?d` is 10× the work and every `?a` is 95× — so keep
