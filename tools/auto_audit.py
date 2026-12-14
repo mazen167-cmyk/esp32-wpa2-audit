@@ -237,9 +237,11 @@ def run_hashcat(hc_bin, hcfile, cracked_out, wordlist=None, mask=None):
     password = None
     if os.path.exists(cracked_out):
         with open(cracked_out, encoding="utf-8", errors="replace") as f:
-            first = f.readline().rstrip("\n")
-        if ":" in first:                     # format: <hash>:<plaintext>
-            password = first.split(":", 1)[1]
+            first = f.readline().rstrip("\r\n")
+        # hashcat -m 22000 writes "ap_mac:sta_mac:essid:password"; the
+        # plaintext is the last field.
+        if ":" in first:
+            password = first.rsplit(":", 1)[-1]
     return r.returncode, password, elapsed
 
 
