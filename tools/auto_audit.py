@@ -118,6 +118,9 @@ def capture_serial(port, baud, timeout, need_beacon):
           f"(have an authorized client reconnect) ...")
     frames, raw_lines = [], []
     deadline = time.time() + timeout
+    last_status = None           # collapse repeated firmware status lines
+    reboot_hits = 0              # detect a bootloader reset loop
+    reboot_warned = False
     with ser:
         while time.time() < deadline:
             line = ser.readline().decode('ascii', 'ignore').strip()
@@ -135,15 +138,25 @@ def capture_serial(port, baud, timeout, need_beacon):
                 m1, m2 = classify(frames)
                 beacon_ok = (not need_beacon) or (extract_ssid(frames) is not None)
                 tags = ("M1 " if m1 else "") + ("M2 " if m2 else "")
-                print(f"\r[capture] frames={len(frames)} {tags}".ljust(60),
-                      end="", flush=True)
+                print(f"[capture] frames={len(frames)} {tags}".ljust(50))
                 if m1 and m2 and beacon_ok:
-                    print("\n[capture] got a complete handshake.")
+                    print("[capture] got a complete handshake.")
                     break
-            else:
-                # surface scan output / status lines from the firmware
-                print(f"\n[esp32] {line}")
-    print()
+                continue
+
+            # Non-FRAME serial text: detect a brown-out / reset loop and keep
+            # the console readable by not echoing identical lines over and over.
+            if any(t in line for t in ("0x400805b4", "boot:0x", "rst:0x",
+                                       "ets ", "load:0x")):
+                reboot_hits += 1
+                if reboot_hits > 20 and not reboot_warned:
+                    print("\n[warn] the board is resetting repeatedly "
+                          "(brown-out / loose USB?). Press EN or replug it.")
+                    reboot_warned = True
+                continue
+            if line != last_status:         # a genuinely new status line
+                print(f"[esp32] {line}")
+                last_status = line
     return frames, raw_lines
 
 
