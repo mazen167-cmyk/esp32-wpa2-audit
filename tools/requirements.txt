@@ -1,0 +1,3 @@
+# Only needed for live serial capture in auto_audit.py (--port).
+# The converter (wpa_to_hc22000.py) and the --frames path use the stdlib only.
+pyserial>=3.5

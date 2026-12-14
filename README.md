@@ -22,6 +22,7 @@ table of contents and six diagrams.
 |---|---|
 | [`firmware/WPA2_Benchmark/`](firmware/WPA2_Benchmark) | ESP32 sketch that measures the chip's real WPA2 key-derivation speed and prints how long a brute force would take. Proves infeasibility with on-device numbers. |
 | [`firmware/WPA2_Capture/`](firmware/WPA2_Capture) | ESP32 sketch that sniffs 802.11 in promiscuous mode, locks to a target network, and captures its beacon + 4-way EAPOL handshake over serial. Capture is scoped to one BSSID; it never transmits or deauthenticates. |
+| [`tools/auto_audit.py`](tools/auto_audit.py) | **One-command orchestrator.** Reads the handshake straight off the ESP32's serial port, saves the frames, runs the converter, runs hashcat, and prints the final verdict — no manual copy/paste from the Arduino IDE. |
 | [`tools/wpa_to_hc22000.py`](tools/wpa_to_hc22000.py) | Pure-Python converter: raw captured 802.11 frames → a hashcat `-m 22000` hash line. No external tools needed. |
 | [`REPORT.pdf`](REPORT.pdf) | The full technical report — theory, method, code walkthrough, results, and mitigations, explained from first principles, with a clickable table of contents and six diagrams. |
 | [`figures/`](figures) | The six report diagrams as standalone SVGs (frame format, key derivation, handshake, keyspace, architecture, EAPOL layout). |
@@ -48,6 +49,38 @@ The ESP32 does what it's good at (listening on the radio); the GPU does what
 - **Python 3.9+** (tested on 3.13) — standard library only.
 - **[hashcat](https://hashcat.net/hashcat/)** 6.x and a GPU (tested on an NVIDIA RTX A1000, OpenCL backend).
 - A wordlist such as `rockyou.txt` (not included — download separately).
+- For the automated tool only: `pip install -r tools/requirements.txt` (pyserial).
+
+### Fully automated (recommended)
+Flash `firmware/WPA2_Capture` (with `TARGET_SSID` set to your own network), then
+run **one command** — it captures the handshake off the serial port, converts it,
+cracks it, and prints the verdict:
+
+```bash
+python tools/auto_audit.py --port COM3 --wordlist rockyou.txt
+```
+
+It waits for an authorized client to (re)connect, auto-detects the SSID from the
+beacon, and finishes with a clear result:
+
+```
+========================================================
+  VERDICT
+========================================================
+  Network     : MyWifi
+  Crack time  : 61.4 s
+  Result      : CRACKED
+  Password    : ********
+========================================================
+```
+
+Already have frames saved? Skip the capture step:
+
+```bash
+python tools/auto_audit.py --frames captures/handshake.hex --ssid MyWifi --wordlist rockyou.txt
+```
+
+The manual, stage-by-stage flow below does exactly the same thing, one step at a time.
 
 ### 1. (Optional) Benchmark the chip
 Flash `firmware/WPA2_Benchmark`, open the Serial Monitor at 115200 baud, and read
