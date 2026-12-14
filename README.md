@@ -52,32 +52,48 @@ The ESP32 does what it's good at (listening on the radio); the GPU does what
 - For the automated tool only: `pip install -r tools/requirements.txt` (pyserial).
 
 ### Fully automated (recommended)
-Flash `firmware/WPA2_Capture` (with `TARGET_SSID` set to your own network), then
-run **one command** — it captures the handshake off the serial port, converts it,
-cracks it, and prints the verdict:
+One command does the whole chain — capture off the serial port → convert → crack →
+print the verdict. Steps:
 
-```bash
-python tools/auto_audit.py --port COM3 --wordlist rockyou.txt
-```
+1. **Flash** `firmware/WPA2_Capture` with `TARGET_SSID` set to your own network.
+2. **Close** the Arduino IDE Serial Monitor (nothing else may hold the COM port).
+3. **Run** (point `--port` at your board, `--hashcat` at your hashcat binary,
+   `--wordlist` at your list):
 
-It waits for an authorized client to (re)connect, auto-detects the SSID from the
-beacon, and finishes with a clear result:
+   ```bash
+   python tools/auto_audit.py --port COM3 \
+       --wordlist wordlists/rockyou.txt \
+       --hashcat tools/hashcat-6.2.6/hashcat.exe
+   ```
+
+   - The SSID is read automatically from the ESP32's scan — no `--ssid` needed.
+   - If `hashcat` is already on your PATH you can drop `--hashcat`.
+4. **Trigger the handshake:** when it prints `listening...`, do **one clean
+   reconnect** — turn Wi-Fi off on a phone/laptop, wait ~5 s, turn it back on and
+   let it fully connect. (Don't rapidly toggle; the tool waits for a *matched*
+   M1→M2 from a single exchange.)
+
+It then finishes with a clear result:
 
 ```
 ========================================================
   VERDICT
 ========================================================
   Network     : MyWifi
-  Crack time  : 61.4 s
+  Crack time  : 9.5 s
   Result      : CRACKED
-  Password    : ********
+  Password    : 12345678
 ========================================================
 ```
 
-Already have frames saved? Skip the capture step:
+(If the password isn't in the wordlist you get `NOT CRACKED (wordlist exhausted)` —
+which, for a strong password, is the expected and correct result.)
+
+Already have frames saved? Skip the capture and just convert + crack:
 
 ```bash
-python tools/auto_audit.py --frames captures/handshake.hex --ssid MyWifi --wordlist rockyou.txt
+python tools/auto_audit.py --frames captures/handshake.hex --ssid MyWifi \
+    --wordlist wordlists/rockyou.txt --hashcat tools/hashcat-6.2.6/hashcat.exe
 ```
 
 #### Brute-force / mask attack
@@ -86,7 +102,8 @@ digits), use a hashcat **mask** with `--mask` instead of a wordlist:
 
 ```bash
 # 8 digits  (?d = a digit; ?l lower, ?u upper, ?s symbol, ?a all)
-python tools/auto_audit.py --frames captures/handshake.hex --ssid MyWifi --mask "?d?d?d?d?d?d?d?d"
+python tools/auto_audit.py --frames captures/handshake.hex --ssid MyWifi \
+    --mask "?d?d?d?d?d?d?d?d" --hashcat tools/hashcat-6.2.6/hashcat.exe
 ```
 
 Masks grow fast — every extra `?d` is 10× the work and every `?a` is 95× — so keep
