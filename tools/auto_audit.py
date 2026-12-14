@@ -34,8 +34,8 @@ Notes
 -----------------------------------------------------------------------------
 * Live capture needs `pyserial`  ->  pip install -r tools/requirements.txt
   (only imported when --port is used; the --frames path is pure stdlib).
-* The SSID is auto-detected from the captured beacon; pass --ssid to override
-  or if no beacon was captured.
+* When capturing live, the SSID is read automatically from the ESP32's scan
+  output; pass --ssid to override, or when using --frames.
 * Flash firmware/WPA2_Capture first, set TARGET_SSID, and have an authorized
   client (re)connect so the four-way handshake is produced.
 """
@@ -96,7 +96,7 @@ def extract_ssid(frames):
 # --------------------------------------------------------------------------- #
 # Stage 1 - capture from serial                                               #
 # --------------------------------------------------------------------------- #
-def capture_serial(port, baud, timeout, need_beacon):
+def capture_serial(port, baud, timeout):
     try:
         import serial  # pyserial, imported lazily
     except ImportError:
@@ -122,6 +122,7 @@ def capture_serial(port, baud, timeout, need_beacon):
     print(f"[capture] listening up to {timeout}s for the handshake "
           f"(have an authorized client reconnect) ...")
     frames, raw_lines = [], []
+    detected_ssid = None         # read from the firmware's "Target '...'" line
     deadline = time.time() + timeout
     last_status = None           # collapse repeated firmware status lines
     reboot_hits = 0              # detect a bootloader reset loop
@@ -141,16 +142,22 @@ def capture_serial(port, baud, timeout, need_beacon):
                 except ValueError:
                     continue
                 m1, m2 = classify(frames)
-                beacon_ok = (not need_beacon) or (extract_ssid(frames) is not None)
                 tags = ("M1 " if m1 else "") + ("M2 " if m2 else "")
                 print(f"[capture] frames={len(frames)} {tags}".ljust(50))
-                if m1 and m2 and beacon_ok:
+                if m1 and m2:
                     print("[capture] got a complete handshake.")
                     break
                 continue
 
-            # Non-FRAME serial text: detect a brown-out / reset loop and keep
-            # the console readable by not echoing identical lines over and over.
+            # Non-FRAME serial text. Grab the SSID the firmware prints so we
+            # don't need --ssid, detect a reset loop, and otherwise keep the
+            # console readable by not echoing identical status lines.
+            if "Target '" in line and "' on channel" in line:
+                try:
+                    detected_ssid = line.split("Target '", 1)[1] \
+                                        .split("' on channel", 1)[0]
+                except IndexError:
+                    pass
             if any(t in line for t in ("0x400805b4", "boot:0x", "rst:0x",
                                        "ets ", "load:0x")):
                 reboot_hits += 1
@@ -162,7 +169,7 @@ def capture_serial(port, baud, timeout, need_beacon):
             if line != last_status:         # a genuinely new status line
                 print(f"[esp32] {line}")
                 last_status = line
-    return frames, raw_lines
+    return frames, raw_lines, detected_ssid
 
 
 # --------------------------------------------------------------------------- #
@@ -239,7 +246,9 @@ def main():
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--port", help="ESP32 serial port, e.g. COM3 or /dev/ttyUSB0")
     src.add_argument("--frames", help="use an existing frames.hex (skip capture)")
-    ap.add_argument("--ssid", help="network name (auto-detected from beacon if omitted)")
+    ap.add_argument("--ssid", help="network name (auto-detected from the ESP32's "
+                                   "scan output when capturing live; required with "
+                                   "--frames unless a beacon was saved)")
     ap.add_argument("--baud", type=int, default=115200)
     ap.add_argument("--capture-timeout", type=int, default=120,
                     help="seconds to wait for the handshake (default 120)")
@@ -259,10 +268,10 @@ def main():
     cracked = os.path.join(args.out_dir, "cracked.txt")
 
     # --- Stage 1: get the frames ------------------------------------------- #
+    detected_ssid = None
     if args.port:
-        frames, raw = capture_serial(args.port, args.baud,
-                                     args.capture_timeout,
-                                     need_beacon=(args.ssid is None))
+        frames, raw, detected_ssid = capture_serial(args.port, args.baud,
+                                                    args.capture_timeout)
         if not frames:
             sys.exit("ERROR: no frames captured. Is the board flashed with "
                      "WPA2_Capture and TARGET_SSID set?")
@@ -276,10 +285,12 @@ def main():
         sys.exit(f"ERROR: incomplete handshake (M1={m1}, M2={m2}). "
                  "Capture again while an authorized client reconnects.")
 
-    # --- SSID -------------------------------------------------------------- #
-    ssid = args.ssid or extract_ssid(frames)
+    # --- SSID: prefer --ssid, else the name the firmware reported, else a
+    #     beacon if one was captured. ---------------------------------------- #
+    ssid = args.ssid or detected_ssid or extract_ssid(frames)
     if not ssid:
         sys.exit("ERROR: could not determine SSID. Re-run with --ssid \"Name\".")
+    print(f"[ssid]   using '{ssid}'")
 
     # --- Stage 2: convert -------------------------------------------------- #
     run_converter(hexfile, ssid, hcfile)
