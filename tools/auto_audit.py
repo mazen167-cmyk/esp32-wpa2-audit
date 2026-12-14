@@ -24,6 +24,11 @@ Re-run the attack on frames you already captured (skip the serial step):
     python auto_audit.py --frames captures/handshake.hex --ssid MyWifi \
                          --wordlist rockyou.txt
 
+Brute-force a known pattern with a mask instead of a wordlist (e.g. 8 digits):
+
+    python auto_audit.py --frames captures/handshake.hex --ssid MyWifi \
+                         --mask "?d?d?d?d?d?d?d?d"
+
 -----------------------------------------------------------------------------
 Notes
 -----------------------------------------------------------------------------
@@ -191,20 +196,24 @@ def run_converter(hexfile, ssid, outfile):
     return outfile
 
 
-def run_hashcat(hc_bin, hcfile, wordlist, cracked_out):
-    if not os.path.exists(wordlist):
-        sys.exit(f"ERROR: wordlist not found: {wordlist}")
+def run_hashcat(hc_bin, hcfile, cracked_out, wordlist=None, mask=None):
     # Use absolute paths and launch hashcat from its own folder, otherwise it
     # looks for ./OpenCL/ (its kernels) in the wrong directory and exits -1.
     hcfile = os.path.abspath(hcfile)
-    wordlist = os.path.abspath(wordlist)
     cracked_out = os.path.abspath(cracked_out)
     hc_abs = os.path.abspath(hc_bin)
     hc_cwd = os.path.dirname(hc_abs) if os.path.dirname(hc_bin) else None
     if os.path.exists(cracked_out):
         os.remove(cracked_out)
-    cmd = [hc_abs, "-m", "22000", "-w", "3",
-           "--potfile-disable", "-o", cracked_out, hcfile, wordlist]
+
+    base = [hc_abs, "-m", "22000", "-w", "3", "--potfile-disable",
+            "-o", cracked_out]
+    if mask:                                  # brute-force / mask attack
+        cmd = base + ["-a", "3", hcfile, mask]
+    else:                                     # dictionary attack (default)
+        if not wordlist or not os.path.exists(wordlist):
+            sys.exit(f"ERROR: wordlist not found: {wordlist}")
+        cmd = base + ["-a", "0", hcfile, os.path.abspath(wordlist)]
     print("[crack]  " + " ".join(cmd))
     t0 = time.time()
     r = subprocess.run(cmd, cwd=hc_cwd)
@@ -234,7 +243,12 @@ def main():
     ap.add_argument("--baud", type=int, default=115200)
     ap.add_argument("--capture-timeout", type=int, default=120,
                     help="seconds to wait for the handshake (default 120)")
-    ap.add_argument("--wordlist", default="rockyou.txt")
+    ap.add_argument("--wordlist", default="rockyou.txt",
+                    help="dictionary attack wordlist (default rockyou.txt)")
+    ap.add_argument("--mask",
+                    help="brute-force MASK instead of a wordlist, e.g. "
+                         "\"?d?d?d?d?d?d?d?d\" for 8 digits "
+                         "(hashcat -a 3). Charsets: ?d ?l ?u ?s ?a")
     ap.add_argument("--hashcat", default="hashcat", help="hashcat binary/path")
     ap.add_argument("--out-dir", default="captures",
                     help="where handshake.hex / .hc22000 / cracked.txt go")
@@ -271,8 +285,10 @@ def main():
     run_converter(hexfile, ssid, hcfile)
 
     # --- Stage 3: crack ---------------------------------------------------- #
-    code, password, elapsed = run_hashcat(args.hashcat, hcfile,
-                                          args.wordlist, cracked)
+    code, password, elapsed = run_hashcat(
+        args.hashcat, hcfile, cracked,
+        wordlist=None if args.mask else args.wordlist,
+        mask=args.mask)
 
     # --- Verdict ----------------------------------------------------------- #
     bar = "=" * 56
@@ -289,10 +305,14 @@ def main():
         print(bar)
         return 0
     if code == 1:
-        print(f"  Result      : NOT CRACKED (wordlist exhausted)")
+        space = "mask keyspace" if args.mask else "wordlist"
+        print(f"  Result      : NOT CRACKED ({space} exhausted)")
         print(bar)
-        print("  Takeaway: the password is not in this wordlist - good sign.")
-        print("  Try a bigger list or mask attack, or the passphrase is strong.")
+        if args.mask:
+            print("  Takeaway: not in this mask - widen it or try a wordlist.")
+        else:
+            print("  Takeaway: the password is not in this wordlist - good sign.")
+            print("  Try a bigger list or --mask, or the passphrase is strong.")
         print(bar)
         return 1
     print(f"  Result      : hashcat error (exit {code})")

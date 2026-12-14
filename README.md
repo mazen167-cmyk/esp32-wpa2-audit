@@ -80,6 +80,19 @@ Already have frames saved? Skip the capture step:
 python tools/auto_audit.py --frames captures/handshake.hex --ssid MyWifi --wordlist rockyou.txt
 ```
 
+#### Brute-force / mask attack
+If the dictionary comes up empty but you know the password's *shape* (say it's all
+digits), use a hashcat **mask** with `--mask` instead of a wordlist:
+
+```bash
+# 8 digits  (?d = a digit; ?l lower, ?u upper, ?s symbol, ?a all)
+python tools/auto_audit.py --frames captures/handshake.hex --ssid MyWifi --mask "?d?d?d?d?d?d?d?d"
+```
+
+Masks grow fast — every extra `?d` is 10× the work and every `?a` is 95× — so keep
+them as tight as what you actually know. A long random passphrase stays out of reach,
+which is the whole point.
+
 The manual, stage-by-stage flow below does exactly the same thing, one step at a time.
 
 ### 1. (Optional) Benchmark the chip
