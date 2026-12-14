@@ -194,13 +194,20 @@ def run_converter(hexfile, ssid, outfile):
 def run_hashcat(hc_bin, hcfile, wordlist, cracked_out):
     if not os.path.exists(wordlist):
         sys.exit(f"ERROR: wordlist not found: {wordlist}")
+    # Use absolute paths and launch hashcat from its own folder, otherwise it
+    # looks for ./OpenCL/ (its kernels) in the wrong directory and exits -1.
+    hcfile = os.path.abspath(hcfile)
+    wordlist = os.path.abspath(wordlist)
+    cracked_out = os.path.abspath(cracked_out)
+    hc_abs = os.path.abspath(hc_bin)
+    hc_cwd = os.path.dirname(hc_abs) if os.path.dirname(hc_bin) else None
     if os.path.exists(cracked_out):
         os.remove(cracked_out)
-    cmd = [hc_bin, "-m", "22000", "-w", "3",
+    cmd = [hc_abs, "-m", "22000", "-w", "3",
            "--potfile-disable", "-o", cracked_out, hcfile, wordlist]
     print("[crack]  " + " ".join(cmd))
     t0 = time.time()
-    r = subprocess.run(cmd)
+    r = subprocess.run(cmd, cwd=hc_cwd)
     elapsed = time.time() - t0
 
     password = None
