@@ -73,14 +73,11 @@ def parse_key(e):
     }
 
 
-def main():
-    if len(sys.argv) != 4:
-        print(__doc__)
-        sys.exit(1)
-    infile, essid, outfile = sys.argv[1], sys.argv[2], sys.argv[3]
-
+def parsed_messages(frames):
+    """Parse every EAPOL-Key message out of a list of raw 802.11 frames,
+    in capture order, each annotated with its a1/a2 addresses."""
     msgs = []
-    for fr in read_frames(infile):
+    for fr in frames:
         got = get_eapol(fr)
         if not got:
             continue
@@ -89,14 +86,44 @@ def main():
         if k:
             k['a1'], k['a2'] = a1, a2
             msgs.append(k)
+    return msgs
 
-    # M1 = has Ack, no MIC (from AP, carries ANonce)
-    # M2 = has MIC, no Ack (from client, carries SNonce + MIC)
-    m1 = next((m for m in msgs if m['ack'] and not m['mic_set']), None)
-    m2 = next((m for m in msgs if m['mic_set'] and not m['ack']), None)
+
+def ordered_pair(msgs):
+    """Return (M1, M2) that belong to the SAME four-way handshake: an M1
+    (Ack, no MIC, from the AP) followed in capture order by the next M2
+    (MIC, no Ack, from the client) for the same AP/client pair.
+
+    Pairing by order + address — not just "first M1, first M2" — matters
+    because a client that retries connecting produces several handshakes,
+    each restarting the replay counter at 1. Picking an M1 and an M2 from
+    different attempts yields an ANonce/SNonce that never verify, so the
+    hash is uncrackable even with the right password. Returns (None, None)
+    when no in-order pair exists (an incomplete or mismatched capture)."""
+    pending_m1 = None
+    for m in msgs:
+        if m['ack'] and not m['mic_set']:          # M1 from AP
+            pending_m1 = m
+        elif m['mic_set'] and not m['ack'] and pending_m1 is not None:
+            if m['a1'] == pending_m1['a2'] and m['a2'] == pending_m1['a1']:
+                return pending_m1, m               # M2 answering that M1
+    return None, None
+
+
+def main():
+    if len(sys.argv) != 4:
+        print(__doc__)
+        sys.exit(1)
+    infile, essid, outfile = sys.argv[1], sys.argv[2], sys.argv[3]
+
+    msgs = parsed_messages(read_frames(infile))
+    m1, m2 = ordered_pair(msgs)
     if not m1 or not m2:
-        print(f"ERROR: need M1 and M2; found {len(msgs)} EAPOL msgs "
-              f"(M1={'yes' if m1 else 'no'}, M2={'yes' if m2 else 'no'})")
+        has1 = any(m['ack'] and not m['mic_set'] for m in msgs)
+        has2 = any(m['mic_set'] and not m['ack'] for m in msgs)
+        print(f"ERROR: no matched M1->M2 pair from one handshake "
+              f"({len(msgs)} EAPOL msgs; M1 seen={has1}, M2 seen={has2}). "
+              f"Re-capture during a single clean reconnect.")
         sys.exit(2)
 
     mac_ap = m2['a1']                      # client->AP frame: addr1 = AP

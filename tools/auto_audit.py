@@ -73,6 +73,14 @@ def classify(frames):
     return has_m1, has_m2
 
 
+def have_pair(frames):
+    """True once the frames contain a matched M1->M2 from one handshake
+    (see wpa_to_hc22000.ordered_pair). A bare M1 + M2 from different connect
+    attempts is NOT enough - that pair never cracks."""
+    m1, m2 = conv.ordered_pair(conv.parsed_messages(frames))
+    return m1 is not None and m2 is not None
+
+
 def extract_ssid(frames):
     """Pull the SSID out of a captured beacon/probe-response, or None."""
     for fr in frames:
@@ -144,8 +152,8 @@ def capture_serial(port, baud, timeout):
                 m1, m2 = classify(frames)
                 tags = ("M1 " if m1 else "") + ("M2 " if m2 else "")
                 print(f"[capture] frames={len(frames)} {tags}".ljust(50))
-                if m1 and m2:
-                    print("[capture] got a complete handshake.")
+                if have_pair(frames):          # a matched M1->M2, not just any
+                    print("[capture] got a complete, matched handshake.")
                     break
                 continue
 
@@ -280,10 +288,11 @@ def main():
         hexfile = args.frames
         frames, _ = load_frames_file(hexfile)
 
-    m1, m2 = classify(frames)
-    if not (m1 and m2):
-        sys.exit(f"ERROR: incomplete handshake (M1={m1}, M2={m2}). "
-                 "Capture again while an authorized client reconnects.")
+    if not have_pair(frames):
+        m1, m2 = classify(frames)
+        sys.exit(f"ERROR: no matched M1->M2 from a single handshake "
+                 f"(M1 seen={m1}, M2 seen={m2}). This happens when a client "
+                 "retries connecting. Capture again during ONE clean reconnect.")
 
     # --- SSID: prefer --ssid, else the name the firmware reported, else a
     #     beacon if one was captured. ---------------------------------------- #
