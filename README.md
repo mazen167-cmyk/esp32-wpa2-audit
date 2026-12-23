@@ -20,6 +20,9 @@ table of contents and six diagrams.
 
 | Path | What it is |
 |---|---|
+| [`ESP32_WPA2_Audit.exe`](ESP32_WPA2_Audit.exe) | **Native Windows desktop app** unifying firmware flashing, passive Wi-Fi scanning, live handshake capture, `.hc22000` conversion, offline hashcat auditing, and an interactive PBKDF2 feasibility calculator (source in [`desktop_app/`](desktop_app)). |
+| [`USER_MANUAL.pdf`](USER_MANUAL.pdf) | **5-page illustrated user manual** showing how to use every tab of the desktop app, plus mask syntax and troubleshooting. |
+| [`wordlists/rockyou.txt.gz`](wordlists/rockyou.txt.gz) | Bundled common-passwords wordlist (`~14.3M` entries, gzipped to ~51 MB). The desktop app auto-detects and extracts it on first run. |
 | [`firmware/WPA2_Benchmark/`](firmware/WPA2_Benchmark) | ESP32 sketch that measures the chip's real WPA2 key-derivation speed and prints how long a brute force would take. Proves infeasibility with on-device numbers. |
 | [`firmware/WPA2_Capture/`](firmware/WPA2_Capture) | ESP32 sketch that sniffs 802.11 in promiscuous mode, locks to a target network, and captures its beacon + 4-way EAPOL handshake over serial. Capture is scoped to one BSSID; it never transmits or deauthenticates. |
 | [`tools/auto_audit.py`](tools/auto_audit.py) | **One-command orchestrator.** Reads the handshake straight off the ESP32's serial port, saves the frames, runs the converter, runs hashcat, and prints the final verdict — no manual copy/paste from the Arduino IDE. |
@@ -48,10 +51,15 @@ The ESP32 does what it's good at (listening on the radio); the GPU does what
 - **Arduino IDE** with the **esp32** board package (tested with core 3.3.12), or `arduino-cli`.
 - **Python 3.9+** (tested on 3.13) — standard library only.
 - **[hashcat](https://hashcat.net/hashcat/)** 6.x and a GPU (tested on an NVIDIA RTX A1000, OpenCL backend).
-- A wordlist such as `rockyou.txt` (not included — download separately).
-- For the automated tool only: `pip install -r tools/requirements.txt` (pyserial).
+- **Wordlist included:** [`wordlists/rockyou.txt.gz`](wordlists/rockyou.txt.gz) is bundled in the repo and auto-extracted by the desktop app on first use (for CLI use, extract it to `wordlists/rockyou.txt`).
+- For the automated CLI tool only: `pip install -r tools/requirements.txt` (pyserial).
 
-### Fully automated (recommended)
+### Desktop App (easiest — Windows)
+1. Double-click **`ESP32_WPA2_Audit.exe`** in the repository root folder (see **[USER_MANUAL.pdf](USER_MANUAL.pdf)** for screenshots of every tab).
+2. In **ESP32 Firmware**, select your COM port and flash `WPA2_Capture` (blank `TARGET_SSID` to scan nearby networks, or set your authorized network's SSID directly).
+3. In **Audit Pipeline**, click **Run Full Audit Pipeline** — the app auto-extracts `wordlists/rockyou.txt.gz` on first use, captures the matched `M1→M2` handshake, converts it to `.hc22000`, runs `hashcat`, and displays the verdict.
+
+### Fully automated CLI (recommended for terminal users)
 One command does the whole chain — capture off the serial port → convert → crack →
 print the verdict. Steps:
 

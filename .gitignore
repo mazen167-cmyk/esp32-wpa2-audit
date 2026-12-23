@@ -10,8 +10,9 @@ cracked.txt
 hashcat.potfile
 *.potfile
 
-# ----- Large third-party downloads (fetch these yourself) -----
-wordlists/
+# ----- Large third-party downloads (keep bundled rockyou.txt.gz) -----
+wordlists/*
+!wordlists/rockyou.txt.gz
 downloads/
 tools/hashcat*/        # the hashcat binary distribution
 *.7z
@@ -19,6 +20,10 @@ tools/hashcat*/        # the hashcat binary distribution
 
 # ----- Build / editor artifacts -----
 build/
+desktop_app/.venv/
+desktop_app/build/
+desktop_app/dist/
+desktop_app/*.spec
 *.bin
 *.elf
 *.o
